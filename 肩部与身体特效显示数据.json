@@ -1,0 +1,126 @@
+{
+  "meta": {
+    "title": "御龙在天 肩部特效 / 身体特效 显示数据",
+    "gameVersion": "1.0.9.982",
+    "client": "E:\\YLZT\\Shipping\\XClient.exe",
+    "server": "yl-server-main（本地离线）",
+    "generatedAt": "2026-12-14",
+    "scope": "藏衣阁「肩部特效(661)」「身体特效(662)」在世界角色、角色装备界面、藏衣阁预览三处的显示所需服务端数据",
+    "verifiedCharacter": {
+      "roleId": 1001,
+      "name": "库洛米",
+      "level": 220,
+      "mapId": 1012
+    }
+  },
+
+  "wardrobeSlots": [
+    { "page": "服装",     "iType": 1, "attrId": 657, "attrName": "SKIN_ID",            "desc": "人物时装外观" },
+    { "page": "披风",     "iType": 2, "attrId": 660, "attrName": "CLOAK_SKIN_ID",      "desc": "披风外观" },
+    { "page": "肩部特效", "iType": 3, "attrId": 661, "attrName": "SHOULDER_EFX",       "desc": "肩部翅膀/光环特效（本次修复对象）" },
+    { "page": "身体特效", "iType": 4, "attrId": 662, "attrName": "BACK_EFX",           "desc": "背部/身体光翼特效" },
+    { "page": "武器特效", "iType": 5, "attrId": 666, "attrName": "ARMS_EFX",           "desc": "武器光效" },
+    { "page": "传人特效", "iType": 6, "attrId": 676, "attrName": "BABY_SHOULDER_EFX",  "desc": "传人（宝宝）肩部特效" }
+  ],
+
+  "attributes": [
+    {
+      "id": 741,
+      "name": "ACTOR_BASE_ATTR_BYTE_USE_WING_FASHION_SKIN",
+      "width": "BYTE（1 字节，属性段 701..800 为 1 字节）",
+      "mustSend": true,
+      "values": {
+        "0": "肩部槽走 attr661 藏衣阁肩部特效渲染",
+        "1": "肩部槽让位给翅膀时装（687），由翅膀时装接管肩部位置"
+      },
+      "rootCauseNote": "741 缺省（服务端不发）时，客户端两个分支都不满足 → 661 整槽不渲染。与皮肤资源、星级、MagicStyle 无关。"
+    },
+    { "id": 687, "name": "ACTOR_BASE_ATTR_WING_FASHION_ITEM", "width": "int32", "desc": "翅膀时装编号；非 0 时 741 发 1" },
+    { "id": 680, "name": "ACTOR_BASE_ATTR_ROLE_FASHION_ITEM", "width": "int32", "desc": "人物时装编号" },
+    { "id": 681, "name": "ACTOR_BASE_ATTR_RIDE_FASHION_ITEM", "width": "int32", "desc": "坐骑时装编号" },
+    { "id": 689, "name": "ACTOR_BASE_ATTR_ARMS_FASHION_ITEM", "width": "int32", "desc": "武器时装编号" },
+    { "id": 565, "name": "ACTOR_BASE_ATTR_WARSHIP_FASHION_ITEM", "width": "int32", "desc": "战船时装编号" },
+    { "id": 373, "name": "LY_SHOULDER", "width": "int32", "desc": "肩部特效的他人视角属性；自己视角不发也无效" },
+    { "id": 374, "name": "LY_BACK",     "width": "int32", "desc": "身体特效的他人视角属性" }
+  ],
+
+  "commands": [
+    { "cmd": 45000, "name": "wardrobe 打开",     "dir": "C→S" },
+    { "cmd": 45001, "name": "wardsave 保存穿戴", "dir": "C→S", "note": "保存后在客户端本地写角色属性并重绘，同时服务端负责落盘 + 世界下发" },
+    { "cmd": 45002, "name": "reqSkinList",       "dir": "C→S" },
+    { "cmd": 45003, "name": "resSkinList",       "dir": "S→C", "note": "ActiveSkinList 只喂藏衣阁 UI，不影响世界显示" },
+    { "cmd": 45005, "name": "wardrobe 穿戴回包",  "dir": "S→C", "note": "客户端 handler 按 657/666/660/661/662/676 顺序写本地角色属性并重绘" },
+    { "cmd": 313,   "name": "进图/世界属性下发",  "dir": "S→C", "note": "世界显示唯一数据源：657/660/661/662/666/676 + 741 + 687" }
+  ],
+
+  "clientRender": {
+    "function": "0x7f96d1 家族（外观渲染分派函数，按属性号取槽位）",
+    "shoulderBranch": [
+      "a741 == 1 → 用翅膀时装（687）顶替肩部槽",
+      "a741 == 0 → 走 attr661 藏衣阁肩部特效渲染",
+      "a741 未下发 → 两个分支都不进入 → 661 槽位不渲染"
+    ],
+    "shoulderPreviewFakeOk": "藏衣阁里的预览走 Lua AvatarTryOnSkin 本地覆盖，不经过世界/角色面板挂载链，所以「预览有、实际没有」是正常现象，不能作为修好的判据"
+  },
+
+  "displayMatrix": [
+    { "location": "游戏世界角色",            "shoulder": "需要 attr661 非 0 且 attr741 = 0", "back": "需要 attr662 非 0 且 attr741 已下发", "dataPath": "313 → actor 属性 → 0x7f96d1 渲染" },
+    { "location": "角色装备界面（角色面板）", "shoulder": "同上（读同一套 actor 属性）",   "back": "同上", "dataPath": "313/35 → 本地英雄属性 → 面板重绘" },
+    { "location": "藏衣阁预览",              "shoulder": "只看本地 SkinID 覆盖",           "back": "只看本地 SkinID 覆盖", "dataPath": "Lua AvatarTryOnSkin" },
+    { "location": "他人视角",                "shoulder": "373/374 属性（未完整验证）",     "back": "373/374 属性（未完整验证）", "dataPath": "45/46 actor 外观重建" }
+  ],
+
+  "serverCode": {
+    "file": "internal/gameserver/handlers.go",
+    "roleBaseConstants": "internal/gameserver/rolebase.go",
+    "lines": "422-448（741 恒发段落）",
+    "logic": "wingByte = 0；若时装明细里 687 != 0 则 wingByte = 1；setAttr(741, []byte{wingByte})，随 313 与 35 一起下发",
+    "logAnchor": "世界时装属性: 角色=%d 680人物=%d 681坐骑=%d 689武器=%d 687翅膀=%d 741翅膀开关=%d 565战船=%d"
+  },
+
+  "verifiedSkinIds": {
+    "shoulder661": [
+      { "skinId": 201, "desc": "黄色小翅膀（9 星）", "result": "修复后世界角色与角色面板均渲染" },
+      { "skinId": 202, "desc": "肩部特效皮肤", "result": "修复前不渲染，修复后随 741=0 渲染" },
+      { "skinId": 219, "desc": "肩部特效皮肤", "result": "同上" },
+      { "skinId": 227, "desc": "肩部特效皮肤", "result": "同上" },
+      { "skinId": 234, "desc": "肩部特效皮肤", "result": "同上" },
+      { "skinId": 209, "desc": "肩部特效皮肤", "result": "同上" }
+    ],
+    "back662": [
+      { "skinId": 204, "desc": "凤尾（背部）", "result": "修复前后均正常，作为对照组证明资源与 MagicStyle 无问题" }
+    ]
+  },
+
+  "excludedCauses": [
+    "资源缺失：661 的 .nif 全部存在于 data.vfs",
+    "MagicStyle 表错误：同期 662 背部正常渲染",
+    "星级门槛：661 六种皮肤全不渲染，与星级无关",
+    "推送 373/374 无效：这两个属性只在他人视角分支生效",
+    "藏衣阁预览有无不代表真实挂载结果"
+  ],
+
+  "fixRecords": [
+    {
+      "date": "2026-12-12",
+      "issue": "藏衣阁保存肩部特效后，角色装备界面与游戏世界角色都不显示肩部翅膀特效（只有藏衣阁预览有）",
+      "rootCause": "服务端从未下发属性 741；客户端分派 661 槽的两个分支都不满足，整槽不渲染",
+      "fix": "handlers.go 把 741 改为恒发：穿翅膀时装发 1，否则显式发 0（1 字节），随 313 世界时装属性一起下发",
+      "verify": "角色 1005 穿 661=201 黄色小翅膀 9 星 → 世界角色与角色面板双确认渲染；35 在线重推即时生效；741=1 的翅膀时装路径不受影响",
+      "sideEffect": "其它依赖「741 显式 0」才渲染的槽位（662/666 等）一并被兜住"
+    },
+    {
+      "date": "2026-12-14",
+      "issue": "GM 推送/改数据后客户端外观与套装数据被清空（关联问题）",
+      "rootCause": "GM 写接口非原子、且 1114 不带颜色套条目覆盖客户端内存",
+      "fix": "GM 改 store.Update 原子读改写；PushEquipSuiteInfo 改 withColor=true",
+      "relation": "说明外观/套装类数据高度依赖「服务端每次都要把完整属性发全」，不能漏项"
+    }
+  ],
+
+  "knownGaps": [
+    "他人视角是否吃 373/374 未验证",
+    "661 之外的部位（666 武器、676 传人）未做逐一实机矩阵",
+    "客户端 0x7f96d1 之外的备用渲染分支未反汇编确认"
+  ]
+}
